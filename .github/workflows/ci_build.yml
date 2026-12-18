@@ -2,11 +2,10 @@ name: CI_Pipeline_Steps
 permissions:
   contents: write
   packages: write
-on:
-  workflow_dispatch:
-
+on: 
+    workflow_dispatch:
 jobs:
-  Build_and_Test:
+  Build_and_run:
     runs-on: [ self-hosted, kymgorg ]
     steps:
       - name: Checkout repository
