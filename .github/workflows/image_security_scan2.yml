@@ -51,6 +51,33 @@ jobs:
           format: 'spdx-json'
           output: 'sbom-${{ env.APP_VERSION }}.spdx.json'
           skip-setup-trivy: true
+      #2.0 Sanitize SPDX purls for GitHub Dependency Graph
+      - name: Sanitize SPDX purls for GitHub Dependency Graph
+        shell: python3 {0}
+        run: |
+          import json
+          import os
+
+          app_version = os.environ["APP_VERSION"]
+          filename = f"sbom-{app_version}.spdx.json"
+
+          with open(filename, "r", encoding="utf-8") as f:
+              data = json.load(f)
+
+          for pkg in data.get("packages", []):
+              for ref in pkg.get("externalRefs", []):
+                  if ref.get("referenceType") == "purl":
+                      locator = ref.get("referenceLocator", "")
+                      if "@" in locator:
+                          prefix, version_and_qualifiers = locator.split("@", 1)
+                          # Split version from optional ?qualifiers so we only encode the version
+                          version, sep, qualifiers = version_and_qualifiers.partition("?")
+                          encoded_version = version.replace(":", "%3A").replace("+", "%2B").replace("~", "%7E")
+                          ref["referenceLocator"] = f"{prefix}@{encoded_version}{sep}{qualifiers}"
+
+          with open(filename, "w", encoding="utf-8") as f:
+              json.dump(data, f, indent=2)
+
 
       # 3. Push the SPDX SBOM into GitHub's Dependency Graph
       - name: Upload SPDX SBOM to Dependency Graph
