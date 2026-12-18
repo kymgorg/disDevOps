@@ -1,0 +1,74 @@
+name: CI_Pipeline_Steps
+permissions:
+  contents: write
+  packages: write
+
+on:
+  workflow_dispatch:
+
+jobs:
+  Build_and_run:
+    runs-on: [ self-hosted, kymgorg ]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Build Docker image
+        run: |
+          APP_VERSION=$(git describe --tags --abbrev=0 2>/dev/null || echo "dev")
+          BUILD_DATE=$(date +"%d-%b-%Y")
+          echo "APP_VERSION=$APP_VERSION" >> $GITHUB_ENV
+          echo "Building version: $APP_VERSION"
+          
+          docker build \
+            --build-arg APP_VERSION=$APP_VERSION \
+            --build-arg BUILD_DATE=$BUILD_DATE \
+            -t devops-app:${APP_VERSION} \
+            -t devops-app:latest .
+
+      # 1. Print a human-readable vulnerability table in the GitHub Actions log
+      - name: Trivy Vulnerability Scan (Console Table)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: 'image'
+          image-ref: 'devops-app:${{ env.APP_VERSION }}'
+          format: 'table'
+          severity: 'CRITICAL,HIGH,MEDIUM'
+          ignore-unfixed: true
+          exit-code: '0' # Change to '1' to block deployment if vulnerabilities are found
+
+      # 2. Save a machine-readable JSON vulnerability report
+      - name: Trivy Vulnerability Report (JSON)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: 'image'
+          image-ref: 'devops-app:${{ env.APP_VERSION }}'
+          format: 'json'
+          output: 'trivy-vuln-report.json'
+          skip-setup-trivy: true # Reuses Trivy installed in the previous step
+
+      # 3. Generate a CycloneDX SBOM listing all OS & Apache packages inside the image
+      - name: Generate CycloneDX SBOM
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: 'image'
+          image-ref: 'devops-app:${{ env.APP_VERSION }}'
+          format: 'cyclonedx'
+          output: 'sbom-${{ env.APP_VERSION }}.cdx.json'
+          skip-setup-trivy: true
+
+      # 4. Upload both reports so you can download them from the workflow summary page
+      - name: Upload Security Reports & SBOM
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-reports-${{ env.APP_VERSION }}
+          path: |
+            trivy-vuln-report.json
+            sbom-${{ env.APP_VERSION }}.cdx.json
+
+      # Optional: Remove the built image after scanning to save disk space on your runner
+      - name: Clean up scanned image
+        run: docker rmi devops-app:${{ env.APP_VERSION }} || true
