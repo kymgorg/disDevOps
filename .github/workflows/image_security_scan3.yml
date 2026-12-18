@@ -7,6 +7,7 @@ on:
 
 jobs:
   Scan_and_Submit_SBOM:
+    if: github.actor ==  'mmgriffi'
     runs-on: [ self-hosted, kymgorg ]
     steps:
       - name: Checkout repository

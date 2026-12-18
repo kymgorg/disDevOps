@@ -6,6 +6,7 @@ on:
     workflow_dispatch:
 jobs:
   Build_and_run:
+    if: github.actor ==  'mmgriffi'
     runs-on: [ self-hosted, kymgorg ]
     steps:
       - name: Checkout repository
