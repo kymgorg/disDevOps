@@ -20,13 +20,18 @@ jobs:
           APP_VERSION=$(git describe --tags --abbrev=0 || echo "dev")
           BUILD_DATE=$(date +"%d-%b-%Y")
           echo "Building version: $APP_VERSION"
+          echo "APP_VERSION=$APP_VERSION" >> $GITHUB_ENV
+
           docker build --build-arg APP_VERSION=$APP_VERSION \
           --build-arg BUILD_DATE=$BUILD_DATE \
-          -t devops-app:test .
+          -t devops-app:${APP_VERSION} \
+          -t devops-app:latest .
+       # run on port 8090
       - name: Start Docker container
         run: |
           docker run -d \
             --name httptest-app \
             -p 8090:80 \
             devops-app:${APP_VERSION}
-# http://192.168.1.229:8090/
+      - name: Clean up old images
+        run: docker image prune -f
