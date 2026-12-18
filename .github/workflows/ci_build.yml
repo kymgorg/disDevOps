@@ -28,4 +28,5 @@ jobs:
           docker run -d \
             --name httptest-app \
             -p 8090:80 \
-            devops-app:test
+            devops-app:${APP_VERSION}
+# http://192.168.1.229:8090/
