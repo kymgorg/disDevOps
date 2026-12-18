@@ -1,0 +1,18 @@
+name: Test Organization Runner
+
+on:
+  workflow_dispatch: # Allows you to trigger this manually from the Actions tab
+
+jobs:
+  validate-runner:
+    # Update 'orgname' below if you used a different custom tag
+    runs-on: [self-hosted, linux, ubuntu, kymgorg]
+
+    steps:
+      - name: Verify Runner Identity and Environment
+        run: |
+          echo "✅ Runner is connected and executing jobs!"
+          echo "Hostname: $(hostname)"
+          echo "Running as user: $(whoami)"
+          echo "Working directory: $(pwd)"
+          echo "OS Info: $(lsb_release -ds)"
