@@ -1,0 +1,63 @@
+name: Image_Security_Scan
+permissions:
+  contents: read
+  security-events: write # Required to upload SARIF results to the Security tab
+
+on:
+  workflow_dispatch:
+
+jobs:
+  Scan_and_Upload:
+    runs-on: [ self-hosted, kymgorg ]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Build Docker image
+        run: |
+          APP_VERSION=$(git describe --tags --abbrev=0 2>/dev/null || echo "dev")
+          BUILD_DATE=$(date +"%d-%b-%Y")
+          echo "APP_VERSION=$APP_VERSION" >> $GITHUB_ENV
+          
+          docker build \
+            --build-arg APP_VERSION=$APP_VERSION \
+            --build-arg BUILD_DATE=$BUILD_DATE \
+            -t devops-app:${APP_VERSION} .
+
+      # 1. Generate SARIF report for GitHub Security Tab
+      - name: Trivy Vulnerability Scan (SARIF)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: 'image'
+          image-ref: 'devops-app:${{ env.APP_VERSION }}'
+          format: 'sarif'
+          output: 'trivy-results.sarif'
+          severity: 'CRITICAL,HIGH,MEDIUM'
+
+      # 2. Upload SARIF to GitHub Security -> Code Scanning
+      - name: Upload Trivy scan results to GitHub Security tab
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: 'trivy-results.sarif'
+
+      # 3. Generate SPDX SBOM (compatible with GitHub Dependency Graph)
+      - name: Generate SPDX SBOM
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: 'image'
+          image-ref: 'devops-app:${{ env.APP_VERSION }}'
+          format: 'spdx-json'
+          output: 'sbom-${{ env.APP_VERSION }}.spdx.json'
+          skip-setup-trivy: true
+
+      - name: Upload SBOM Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom-${{ env.APP_VERSION }}
+          path: sbom-${{ env.APP_VERSION }}.spdx.json
+
+      - name: Clean up scanned image
+        run: docker rmi devops-app:${{ env.APP_VERSION }} || true
