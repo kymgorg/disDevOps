@@ -1,4 +1,4 @@
-name: CI_Pipeline_Steps
+name: Build_and_Trivy_Scan
 permissions:
   contents: write
   packages: write
