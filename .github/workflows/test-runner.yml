@@ -5,7 +5,7 @@ on:
 
 jobs:
   validate-runner:
-    if: github.actor ==  'mmgriffi'
+    if: github.triggering_actor ==  'mmgriffi'
     # Update 'orgname' below if you used a different custom tag
     runs-on: [self-hosted, linux, ubuntu, kymgorg]
 
