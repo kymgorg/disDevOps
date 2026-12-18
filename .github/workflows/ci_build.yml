@@ -27,5 +27,5 @@ jobs:
         run: |
           docker run -d \
             --name httptest-app \
-            -p 8000:8000 \
+            -p 8090:80 \
             devops-app:test
