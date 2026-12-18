@@ -9,7 +9,7 @@ on:
 
 jobs:
   Scan_and_Upload:
-    if: github.actor ==  'mmgriffi'
+    if: github.triggering_actor ==  'mmgriffi'
     runs-on: [ self-hosted, kymgorg ]
     steps:
       - name: Checkout repository
