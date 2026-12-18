@@ -1,0 +1,63 @@
+name: Image_Security_Scan3
+permissions:
+  contents: write # Required to submit SBOM snapshots to the Dependency Graph
+
+on:
+  workflow_dispatch:
+
+jobs:
+  Scan_and_Submit_SBOM:
+    if: github.actor ==  'mmgriffi'
+    runs-on: [ self-hosted, kymgorg ]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Build Docker image
+        run: |
+          APP_VERSION=$(git describe --tags --abbrev=0 2>/dev/null || echo "dev")
+          BUILD_DATE=$(date +"%d-%b-%Y")
+          echo "APP_VERSION=$APP_VERSION" >> $GITHUB_ENV
+          
+          docker build \
+            --build-arg APP_VERSION=$APP_VERSION \
+            --build-arg BUILD_DATE=$BUILD_DATE \
+            -t devops-app:${APP_VERSION} .
+# 1. Render vulnerability table directly in the GitHub Actions run summary
+      - name: Trivy Vulnerability Scan (Markdown Summary)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: 'image'
+          image-ref: 'devops-app:${{ env.APP_VERSION }}'
+          format: 'github'
+          output: 'trivy-report.md'
+          severity: 'CRITICAL,HIGH,MEDIUM'
+          ignore-unfixed: true
+
+      - name: Publish Vulnerability Report to Job Summary
+        run: |
+          echo "## Container Security Scan (${{ env.APP_VERSION }})" >> $GITHUB_STEP_SUMMARY
+          cat trivy-report.md >> $GITHUB_STEP_SUMMARY
+
+      # 2. Generate Enriched CycloneDX SBOM (Inventory + Vulnerabilities combined)
+      - name: Generate Enriched CycloneDX SBOM
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: 'image'
+          image-ref: 'devops-app:${{ env.APP_VERSION }}'
+          format: 'cyclonedx'
+          scanners: 'vuln'
+          output: 'sbom-with-vulns-${{ env.APP_VERSION }}.cdx.json'
+          skip-setup-trivy: true
+
+      # 3. Save reports as downloadable workflow artifacts
+      - name: Upload Security Reports & SBOM
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-reports-${{ env.APP_VERSION }}
+          path: |
+            trivy-report.md
+            sbom-with-vulns-${{ env.APP_VERSION }}.cdx.json
