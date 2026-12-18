@@ -1,4 +1,4 @@
-name: Image_Security_Scan
+name: Image_Security_Scan2
 permissions:
   contents: write # Required to submit SBOM snapshots to the Dependency Graph
 
