@@ -32,8 +32,7 @@ jobs:
         with:
           scan-type: 'image'
           image-ref: 'devops-app:${{ env.APP_VERSION }}'
-          format: 'template'
-          template: '@/contrib/markdown.tpl'
+          format: 'github'
           output: 'trivy-report.md'
           severity: 'CRITICAL,HIGH,MEDIUM'
           ignore-unfixed: true
