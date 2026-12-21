@@ -4,6 +4,12 @@
 #another edit
 # and another.
 #and another
-FROM httpd:2.4
+#Debian based image with Apache installed and configured to serve files from /usr/local/apache2/htdocs/
+#FROM httpd:2.4
 #RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
+
+#Alpine based image with Apache installed and configured to serve files from /usr/local/apache2/htdocs/
+FROM httpd:2.4-alpine
+RUN apk update && apk upgrade --no-cache
+
 COPY index.html /usr/local/apache2/htdocs/
