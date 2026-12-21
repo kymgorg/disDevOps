@@ -9,7 +9,7 @@
 #RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
 
 #Alpine based image with Apache installed and configured to serve files from /usr/local/apache2/htdocs/
-FROM httpd:3.25-alpine
+FROM httpd:alpine3.25
 #RUN apk update && apk upgrade --no-cache
 
 COPY index.html /usr/local/apache2/htdocs/
