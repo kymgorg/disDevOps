@@ -9,6 +9,11 @@ jobs:
   Scan_and_Submit_SBOM:
     if: github.triggering_actor ==  'mmgriffi'
     runs-on: [ self-hosted, kymgorg ]
+    #updated workflow by adding --pull and --no-cache to your docker build step so your self-hosted runner
+    # always pulls fresh base images and executes your OS patch layer, and by wiring trivy-report.md into 
+    #$GITHUB_STEP_SUMMARY so the markdown table renders in the Actions UI.
+    # --pull ensures the self-hosted runner checks for a newer base image
+    # --no-cache forces the RUN apt-get/apk upgrade layer to execute fresh     
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -21,8 +26,9 @@ jobs:
           APP_VERSION=$(git describe --tags --abbrev=0 2>/dev/null || echo "dev")
           BUILD_DATE=$(date +"%d-%b-%Y")
           echo "APP_VERSION=$APP_VERSION" >> $GITHUB_ENV
-          
           docker build \
+            --pull \
+            --no-cache \
             --build-arg APP_VERSION=$APP_VERSION \
             --build-arg BUILD_DATE=$BUILD_DATE \
             -t devops-app:${APP_VERSION} .
