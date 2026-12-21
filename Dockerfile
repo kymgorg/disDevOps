@@ -10,6 +10,6 @@
 
 #Alpine based image with Apache installed and configured to serve files from /usr/local/apache2/htdocs/
 FROM httpd:2.4-alpine
-RUN apk update && apk upgrade --no-cache
+#RUN apk update && apk upgrade --no-cache
 
 COPY index.html /usr/local/apache2/htdocs/
