@@ -1,0 +1,2 @@
+# Disputed glibc stack guard issue; no upstream fix and requires separate buffer overflow
+CVE-2019-1010022
